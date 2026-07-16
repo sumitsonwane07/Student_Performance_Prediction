@@ -1,30 +1,25 @@
+from flask import Flask, render_template, request
+import joblib
 import pandas as pd
-from sklearn.model_selection import train_test_split
-from sklearn.linear_model import LinearRegression
 
-# Dataset Load
-data = pd.read_csv("data/Student_Marks.csv")
+app = Flask(__name__)
 
-# Data Check
-print(data.head())
+# Load Model
+model = joblib.load("student_marks_model.pkl")
 
-# Input (Hours) and Output (Marks)
-X = data[['Hours']]
-y = data['Marks']
+@app.route("/", methods=["GET", "POST"])
+def home():
+    prediction = None
 
-# Train-Test Split
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42
-)
+    if request.method == "POST":
+        hours = float(request.form["hours"])
 
-# Model Create
-model = LinearRegression()
+        new_data = pd.DataFrame({"Hours": [hours]})
+        marks = model.predict(new_data)
 
-# Model Train
-model.fit(X_train, y_train)
+        prediction = f"Predicted Marks: {marks[0]:.2f}"
 
-# Prediction
-prediction = model.predict(X_test)
+    return render_template("index.html", prediction=prediction)
 
-print("\nPredicted Marks:")
-print(prediction)
+if __name__ == "__main__":
+    app.run(debug=True)
